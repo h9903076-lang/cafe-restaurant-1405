@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل مدیریت رزروها | کافه رستوران</title>
+  <style>
+    body {
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+      background-color: #faf7f2;
+      color: #2d2424;
+      padding: 2rem 1rem;
+      margin: 0;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #e6dfd5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    h1 {
+      font-size: 1.4rem;
+      color: #5c3d2e;
+      margin: 0;
+    }
+    button {
+      background-color: #5c3d2e;
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #3e2723;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+    }
+    th, td {
+      padding: 0.85rem;
+      text-align: right;
+      border-bottom: 1px solid #e6dfd5;
+      font-size: 0.92rem;
+    }
+    th {
+      background-color: #f3e8dc;
+      color: #5c3d2e;
+    }
+    .badge {
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 0.25rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .empty {
+      text-align: center;
+      color: #6e6565;
+      padding: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>مدیریت رزروهای ثبت‌شده</h1>
+      <button onclick="loadReservations()">بروزرسانی لیست</button>
+    </header>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>نام مشتری</th>
+            <th>شماره تماس</th>
+            <th>تعداد نفرات</th>
+            <th>تاریخ</th>
+            <th>ساعت</th>
+            <th>توضیحات</th>
+            <th>وضعیت</th>
+          </tr>
+        </thead>
+        <tbody id="reservations-body">
+          <tr><td colspan="7" class="empty">در حال دریافت اطلاعات از دیتابیس...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function loadReservations() {
+      const tbody = document.getElementById("reservations-body");
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">در حال بروزرسانی...</td></tr>';
+
+      try {
+        const res = await fetch("/api/reservations");
+        const result = await res.json();
+
+        if (!result.success || !result.data.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty">هنوز هیچ رزروی ثبت نشده است.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = result.data.map(r => `
+          <tr>
+            <td><strong>${r.customer_name}</strong></td>
+            <td dir="ltr" style="text-align:right">${r.phone}</td>
+            <td>${r.guest_count} نفر</td>
+            <td dir="ltr" style="text-align:right">${r.reservation_date}</td>
+            <td dir="ltr" style="text-align:right">${r.reservation_time}</td>
+            <td>${r.notes || "-"}</td>
+            <td><span class="badge">${r.status === 'pending' ? 'در انتظار' : r.status}</span></td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty" style="color:#c62828">خطا در ارتباط با دیتابیس.</td></tr>';
+      }
+    }
+
+    loadReservations();
+  </script>
+</body>
+</html>
